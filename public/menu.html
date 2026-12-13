@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Menu - Delizia Hub</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <header class="navbar" id="navbar"></header>
+
+  <main class="container section">
+    <h2>Our <span>Menu</span></h2>
+
+    <div class="filters">
+      <input type="text" id="search" placeholder="Search food..." />
+      <select id="category"><option value="">All Categories</option></select>
+      <select id="veg">
+        <option value="">Veg + Non-Veg</option>
+        <option value="true">Veg only</option>
+        <option value="false">Non-Veg only</option>
+      </select>
+    </div>
+
+    <div class="grid" id="menuGrid"></div>
+  </main>
+
+  <footer>© Delizia Hub. Made with ❤️</footer>
+
+  <script src="/js/main.js"></script>
+  <script>
+    const searchEl = document.getElementById("search");
+    const categoryEl = document.getElementById("category");
+    const vegEl = document.getElementById("veg");
+    const grid = document.getElementById("menuGrid");
+
+    
+    async function loadMenu() {
+      const params = new URLSearchParams();
+      if (searchEl.value.trim()) params.set("q", searchEl.value.trim());
+      if (categoryEl.value) params.set("category", categoryEl.value);
+      if (vegEl.value) params.set("veg", vegEl.value);
+
+      const res = await fetch("/api/foods?" + params.toString());
+      const foods = await res.json();
+
+      grid.innerHTML = foods.length
+        ? foods.map(foodCardHTML).join("")
+        : '<p class="empty" style="grid-column: 1 / -1;">No food found 😕</p>';
+    }
+
+    
+    async function init() {
+      const res = await fetch("/api/foods/categories");
+      const cats = await res.json();
+      categoryEl.innerHTML =
+        '<option value="">All Categories</option>' +
+        cats.map((c) => `<option value="${escapeHTML(c)}">${escapeHTML(c)}</option>`).join("");
+
+      const url = new URLSearchParams(location.search);
+      searchEl.value = url.get("q") || "";
+      categoryEl.value = url.get("category") || "";
+      loadMenu();
+    }
+
+    
+    let timer;
+    searchEl.addEventListener("input", () => {
+      clearTimeout(timer);
+      timer = setTimeout(loadMenu, 400);
+    });
+    categoryEl.addEventListener("change", loadMenu);
+    vegEl.addEventListener("change", loadMenu);
+
+    init();
+  </script>
+</body>
+</html>

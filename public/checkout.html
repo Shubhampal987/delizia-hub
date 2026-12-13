@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Checkout - Delizia Hub</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <header class="navbar" id="navbar"></header>
+
+  <main class="container section">
+    <h2>Check<span>out</span></h2>
+
+    <div class="checkout-grid">
+      <div class="form-box wide">
+        <h3>Delivery Address</h3>
+        <form id="checkoutForm">
+          <label>Full name</label>
+          <input type="text" id="fullName" required minlength="2" maxlength="60" />
+
+          <label>Mobile number</label>
+          <input type="tel" id="phone" required pattern="[6-9][0-9]{9}" maxlength="10"
+                 placeholder="10 digit number" />
+
+          <label>Address (house no, street, area)</label>
+          <input type="text" id="street" required minlength="5" maxlength="200" />
+
+          <label>City</label>
+          <input type="text" id="city" required minlength="2" maxlength="50" />
+
+          <label>Pincode</label>
+          <input type="text" id="pincode" required pattern="[0-9]{6}" maxlength="6"
+                 placeholder="6 digit pincode" />
+
+          <label>Payment</label>
+          <div class="pay-option">💵 Cash on Delivery</div>
+
+          <p class="error" id="error"></p>
+          <button class="btn big" type="submit" id="placeBtn">Place Order</button>
+        </form>
+      </div>
+
+      <div class="cart-summary" id="summary"></div>
+    </div>
+  </main>
+
+  <footer>© Delizia Hub. Made with ❤️</footer>
+
+  <script src="/js/main.js"></script>
+  <script>
+    const errorEl = document.getElementById("error");
+    const placeBtn = document.getElementById("placeBtn");
+
+    async function init() {
+      // Login nahi hai to login page par bhejo
+      const user = await getUser();
+      if (!user) {
+        location.href = "/login.html?next=/checkout.html";
+        return;
+      }
+      document.getElementById("fullName").value = user.name;
+
+      const cart = getCart();
+      if (cart.length === 0) {
+        location.href = "/cart.html";
+        return;
+      }
+
+      // Summary (sirf dikhane ke liye. Asli total server nikalega)
+      const res = await fetch("/api/foods");
+      const foods = await res.json();
+      const map = {};
+      foods.forEach((f) => (map[f._id] = f));
+
+      let total = 0;
+      const lines = cart
+        .filter((i) => map[i.id])
+        .map((i) => {
+          const f = map[i.id];
+          total += f.price * i.quantity;
+          return `<div class="sum-line">
+                    <span>${escapeHTML(f.name)} × ${i.quantity}</span>
+                    <span>${formatPrice(f.price * i.quantity)}</span>
+                  </div>`;
+        })
+        .join("");
+
+      document.getElementById("summary").innerHTML = `
+        <h3>Order Summary</h3>
+        ${lines}
+        <div class="total-line"><span>Total</span><strong>${formatPrice(total)}</strong></div>
+        <p class="muted">Pay in cash when your order arrives.</p>`;
+    }
+
+    document.getElementById("checkoutForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      errorEl.textContent = "";
+      placeBtn.disabled = true;            // double click se 2 order na ban jayein
+      placeBtn.textContent = "Placing...";
+
+      const body = {
+        items: getCart().map((i) => ({ id: i.id, quantity: i.quantity })),
+        address: {
+          fullName: document.getElementById("fullName").value,
+          phone: document.getElementById("phone").value,
+          street: document.getElementById("street").value,
+          city: document.getElementById("city").value,
+          pincode: document.getElementById("pincode").value
+        }
+      };
+
+      try {
+        const res = await fetch("/api/orders", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body)
+        });
+        const data = await res.json();
+
+        if (res.ok) {
+          saveCart([]);                    // cart khaali
+          location.href = "/orders.html?placed=1";
+          return;
+        }
+        if (res.status === 401) {
+          location.href = "/login.html?next=/checkout.html";
+          return;
+        }
+        errorEl.textContent = data.message || "Could not place order";
+      } catch {
+        errorEl.textContent = "Network error. Please try again.";
+      }
+
+      placeBtn.disabled = false;
+      placeBtn.textContent = "Place Order";
+    });
+
+    init();
+  </script>
+</body>
+</html>

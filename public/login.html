@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login - Delizia Hub</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <header class="navbar" id="navbar"></header>
+
+  <main class="container section">
+    <div class="form-box">
+      <h2>Welcome <span>back</span></h2>
+      <form id="loginForm">
+        <label>Email</label>
+        <input type="email" id="email" required />
+        <label>Password</label>
+        <input type="password" id="password" required />
+        <p class="muted" style="text-align:right; margin-top:6px;"><a href="/forgot-password.html" class="orange">Forgot password?</a></p>
+        <p class="error" id="error"></p>
+        <button class="btn big" type="submit">Login</button>
+      </form>
+      <p class="muted center">New here? <a href="/signup.html" class="orange">Create an account</a></p>
+    </div>
+  </main>
+
+  <script src="/js/main.js"></script>
+  <script>
+    // Login ke baad kahan jana hai (sirf apni site ke andar ka rasta allowed)
+    function getNext() {
+      const next = new URLSearchParams(location.search).get("next");
+      return next && next.startsWith("/") && !next.startsWith("//") && !next.includes("\\")
+        ? next
+        : "/";
+    }
+
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const errorEl = document.getElementById("error");
+      errorEl.textContent = "";
+
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: document.getElementById("email").value,
+          password: document.getElementById("password").value
+        })
+      });
+      const data = await res.json();
+
+      if (res.ok) location.href = getNext();
+      else errorEl.textContent = data.message || "Login failed";
+    });
+  </script>
+</body>
+</html>

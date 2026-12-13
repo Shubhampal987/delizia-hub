@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Manage Foods - Delizia Hub Admin</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <header class="navbar" id="adminHeader"></header>
+
+  <main class="container section">
+    <h2>Manage <span>Foods</span></h2>
+
+    <div class="form-box wide admin-form">
+      <h3 id="formTitle">Add new food</h3>
+      <form id="foodForm">
+        <div class="form-row">
+          <div>
+            <label>Name</label>
+            <input type="text" id="name" required minlength="2" maxlength="80" />
+          </div>
+          <div>
+            <label>Price (₹)</label>
+            <input type="number" id="price" required min="1" max="100000" step="0.01" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div>
+            <label>Category</label>
+            <input type="text" id="category" list="categoryList" required minlength="2" maxlength="30" />
+            <datalist id="categoryList"></datalist>
+          </div>
+          <div>
+            <label>Type</label>
+            <select id="isVeg">
+              <option value="true">Veg</option>
+              <option value="false">Non-Veg</option>
+            </select>
+          </div>
+        </div>
+
+        <label>Image URL (http:// ya https://)</label>
+        <input type="url" id="image" maxlength="500" placeholder="https://..." />
+
+        <label>Description</label>
+        <input type="text" id="description" maxlength="300" />
+
+        <label class="check"><input type="checkbox" id="isAvailable" checked /> Available (menu mein dikhe)</label>
+
+        <p class="error" id="error"></p>
+        <div class="btn-row">
+          <button class="btn" type="submit" id="saveBtn">Add food</button>
+          <button class="btn ghost" type="button" id="cancelBtn" style="display:none">Cancel edit</button>
+        </div>
+      </form>
+    </div>
+
+    <h3 style="margin: 24px 0 10px">All foods</h3>
+    <div class="table-wrap">
+      <table class="admin-table">
+        <thead>
+          <tr><th>Photo</th><th>Name</th><th>Category</th><th>Price</th><th>Type</th><th>Status</th><th>Actions</th></tr>
+        </thead>
+        <tbody id="foodRows"></tbody>
+      </table>
+    </div>
+  </main>
+
+  <script src="/js/main.js"></script>
+  <script src="/js/admin.js"></script>
+  <script>
+    const el = (id) => document.getElementById(id);
+    let foods = [];
+    let editingId = null;
+
+    function resetForm() {
+      editingId = null;
+      el("foodForm").reset();
+      el("isAvailable").checked = true;
+      el("formTitle").textContent = "Add new food";
+      el("saveBtn").textContent = "Add food";
+      el("cancelBtn").style.display = "none";
+      el("error").textContent = "";
+    }
+
+    function renderTable() {
+      el("foodRows").innerHTML = foods.length
+        ? foods.map((f) => `
+          <tr>
+            <td><img src="${escapeHTML(f.image)}" alt="" class="thumb"></td>
+            <td>${escapeHTML(f.name)}</td>
+            <td>${escapeHTML(f.category)}</td>
+            <td>${formatPrice(f.price)}</td>
+            <td><span class="tag ${f.isVeg ? "veg" : "nonveg"}">${f.isVeg ? "Veg" : "Non-Veg"}</span></td>
+            <td>${f.isAvailable ? "✅ Available" : "⛔ Hidden"}</td>
+            <td class="actions">
+              <button class="btn small" data-edit="${escapeHTML(f._id)}">Edit</button>
+              <button class="btn small danger" data-del="${escapeHTML(f._id)}">Delete</button>
+            </td>
+          </tr>`).join("")
+        : '<tr><td colspan="7" class="empty">No foods yet.</td></tr>';
+
+      // Category suggestions
+      const cats = [...new Set(foods.map((f) => f.category))].sort();
+      el("categoryList").innerHTML = cats.map((c) => `<option value="${escapeHTML(c)}">`).join("");
+    }
+
+    async function loadFoods() {
+      const res = await fetch("/api/foods/admin/all");
+      if (res.status === 401 || res.status === 403) {
+        location.href = "/admin/login.html";
+        return;
+      }
+      foods = await res.json();
+      renderTable();
+    }
+
+    // Edit / Delete buttons
+    el("foodRows").addEventListener("click", async (e) => {
+      const editBtn = e.target.closest("[data-edit]");
+      const delBtn = e.target.closest("[data-del]");
+
+      if (editBtn) {
+        const f = foods.find((x) => x._id === editBtn.dataset.edit);
+        if (!f) return;
+        editingId = f._id;
+        el("name").value = f.name;
+        el("price").value = f.price;
+        el("category").value = f.category;
+        el("isVeg").value = String(f.isVeg);
+        el("image").value = f.image || "";
+        el("description").value = f.description || "";
+        el("isAvailable").checked = f.isAvailable;
+        el("formTitle").textContent = "Edit food";
+        el("saveBtn").textContent = "Save changes";
+        el("cancelBtn").style.display = "inline-block";
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      if (delBtn) {
+        if (!confirm("Is food item ko delete karna hai?")) return;
+        const res = await fetch("/api/foods/" + delBtn.dataset.del, { method: "DELETE" });
+        if (res.ok) {
+          showToast("Food deleted");
+          if (editingId === delBtn.dataset.del) resetForm();
+          loadFoods();
+        } else {
+          const data = await res.json();
+          showToast(data.message || "Delete failed");
+        }
+      }
+    });
+
+    el("cancelBtn").addEventListener("click", resetForm);
+
+    // Add / Update
+    el("foodForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      el("error").textContent = "";
+
+      const body = {
+        name: el("name").value,
+        description: el("description").value,
+        price: Number(el("price").value),
+        category: el("category").value,
+        isVeg: el("isVeg").value === "true",
+        image: el("image").value,
+        isAvailable: el("isAvailable").checked
+      };
+
+      const url = editingId ? "/api/foods/" + editingId : "/api/foods";
+      const method = editingId ? "PUT" : "POST";
+
+      const res = await fetch(url, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+      });
+      const data = await res.json();
+
+      if (res.ok) {
+        showToast(editingId ? "Food updated " : "Food added ");
+        resetForm();
+        loadFoods();
+      } else {
+        el("error").textContent = data.message || "Could not save";
+      }
+    });
+
+    (async () => {
+      const admin = await adminGuard();
+      if (!admin) return;
+      renderAdminHeader("foods");
+      loadFoods();
+    })();
+  </script>
+</body>
+</html>

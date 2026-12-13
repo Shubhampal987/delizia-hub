@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Orders - Delizia Hub</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <header class="navbar" id="navbar"></header>
+
+  <main class="container section">
+    <h2>My <span>Orders</span></h2>
+    <div id="placedMsg"></div>
+    <div id="ordersBox"></div>
+  </main>
+
+  <footer>© Delizia Hub. Made with ❤️</footer>
+
+  <script src="/js/main.js"></script>
+  <script>
+    const STEPS = ["Placed", "Preparing", "Out for Delivery", "Delivered"];
+    const box = document.getElementById("ordersBox");
+
+    if (new URLSearchParams(location.search).get("placed") === "1") {
+      document.getElementById("placedMsg").innerHTML =
+        '<div class="success">🎉 Order placed successfully! Pay cash on delivery.</div>';
+    }
+
+    function trackerHTML(status) {
+      const current = STEPS.indexOf(status);
+      return `<div class="tracker">` +
+        STEPS.map((s, i) =>
+          `<div class="step ${i <= current ? "done" : ""}">
+             <span class="dot">${i <= current ? "✓" : i + 1}</span>
+             <span class="label">${s}</span>
+           </div>`).join("") +
+        `</div>`;
+    }
+
+    function orderHTML(o) {
+      const items = o.items
+        .map((i) => `<div class="sum-line">
+                       <span>${escapeHTML(i.name)} × ${i.quantity}</span>
+                       <span>${formatPrice(i.price * i.quantity)}</span>
+                     </div>`)
+        .join("");
+      const a = o.address;
+      return `
+        <div class="order-card">
+          <div class="order-head">
+            <div>
+              <strong>Order #${escapeHTML(o._id.slice(-6).toUpperCase())}</strong>
+              <div class="muted">${new Date(o.createdAt).toLocaleString("en-IN")}</div>
+            </div>
+            <span class="status status-${o.status.replace(/\s+/g, "")}">${escapeHTML(o.status)}</span>
+          </div>
+          ${trackerHTML(o.status)}
+          ${items}
+          <div class="total-line"><span>Total (Cash on Delivery)</span><strong>${formatPrice(o.totalAmount)}</strong></div>
+          <p class="muted">📍 ${escapeHTML(a.fullName)}, ${escapeHTML(a.street)}, ${escapeHTML(a.city)} - ${escapeHTML(a.pincode)} | 📞 ${escapeHTML(a.phone)}</p>
+        </div>`;
+    }
+
+    async function loadOrders() {
+      const res = await fetch("/api/orders/my");
+      if (res.status === 401) {
+        location.href = "/login.html?next=/orders.html";
+        return;
+      }
+      const orders = await res.json();
+
+      box.innerHTML = orders.length
+        ? orders.map(orderHTML).join("")
+        : `<div class="empty"><p style="font-size:3rem">📦</p><p>No orders yet.</p><br>
+           <a class="btn" href="/menu.html">Order now</a></div>`;
+    }
+
+    loadOrders();
+    setInterval(loadOrders, 20000); 
+  </script>
+</body>
+</html>

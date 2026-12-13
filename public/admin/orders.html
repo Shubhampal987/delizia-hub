@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Orders - Delizia Hub Admin</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <header class="navbar" id="adminHeader"></header>
+
+  <main class="container section">
+    <h2>Customer <span>Orders</span></h2>
+
+    <div class="filters">
+      <select id="statusFilter">
+        <option value="">All orders</option>
+        <option>Placed</option>
+        <option>Preparing</option>
+        <option>Out for Delivery</option>
+        <option>Delivered</option>
+      </select>
+      <button class="btn" id="refreshBtn">Refresh</button>
+    </div>
+
+    <div id="ordersBox"></div>
+  </main>
+
+  <script src="/js/main.js"></script>
+  <script src="/js/admin.js"></script>
+  <script>
+    const STATUSES = ["Placed", "Preparing", "Out for Delivery", "Delivered"];
+    const box = document.getElementById("ordersBox");
+    const filterEl = document.getElementById("statusFilter");
+
+    function orderHTML(o) {
+      const items = o.items
+        .map((i) => `<div class="sum-line">
+                       <span>${escapeHTML(i.name)} × ${i.quantity}</span>
+                       <span>${formatPrice(i.price * i.quantity)}</span>
+                     </div>`).join("");
+      const a = o.address;
+      const customer = o.user
+        ? `${escapeHTML(o.user.name)} (${escapeHTML(o.user.email)})`
+        : "Deleted user";
+
+      const options = STATUSES
+        .map((s) => `<option ${s === o.status ? "selected" : ""}>${s}</option>`).join("");
+
+      return `
+        <div class="order-card">
+          <div class="order-head">
+            <div>
+              <strong>Order #${escapeHTML(o._id.slice(-6).toUpperCase())}</strong>
+              <div class="muted">${new Date(o.createdAt).toLocaleString("en-IN")}</div>
+              <div class="muted">👤 ${customer}</div>
+            </div>
+            <span class="status status-${o.status.replace(/\s+/g, "")}">${escapeHTML(o.status)}</span>
+          </div>
+          ${items}
+          <div class="total-line"><span>Total (COD)</span><strong>${formatPrice(o.totalAmount)}</strong></div>
+          <p class="muted">📍 ${escapeHTML(a.fullName)}, ${escapeHTML(a.street)}, ${escapeHTML(a.city)} - ${escapeHTML(a.pincode)} | 📞 ${escapeHTML(a.phone)}</p>
+          <div class="status-row">
+            <select data-select="${escapeHTML(o._id)}">${options}</select>
+            <button class="btn small" data-update="${escapeHTML(o._id)}">Update status</button>
+          </div>
+        </div>`;
+    }
+
+    async function loadOrders() {
+      const q = filterEl.value ? "?status=" + encodeURIComponent(filterEl.value) : "";
+      const res = await fetch("/api/admin/orders" + q);
+      if (res.status === 401 || res.status === 403) {
+        location.href = "/admin/login.html";
+        return;
+      }
+      const orders = await res.json();
+      box.innerHTML = orders.length
+        ? orders.map(orderHTML).join("")
+        : '<div class="empty">No orders found.</div>';
+    }
+
+    box.addEventListener("click", async (e) => {
+      const btn = e.target.closest("[data-update]");
+      if (!btn) return;
+
+      const id = btn.dataset.update;
+      const select = box.querySelector(`[data-select="${id}"]`);
+
+      btn.disabled = true;
+      const res = await fetch(`/api/admin/orders/${id}/status`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: select.value })
+      });
+      const data = await res.json();
+      showToast(res.ok ? "Status updated " : data.message || "Update failed");
+      loadOrders();
+    });
+
+    filterEl.addEventListener("change", loadOrders);
+    document.getElementById("refreshBtn").addEventListener("click", loadOrders);
+
+    (async () => {
+      const admin = await adminGuard();
+      if (!admin) return;
+      renderAdminHeader("orders");
+      loadOrders();
+    })();
+  </script>
+</body>
+</html>

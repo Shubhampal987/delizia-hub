@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Your Cart - Delizia Hub</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <header class="navbar" id="navbar"></header>
+
+  <main class="container section">
+    <h2>Your <span>Cart</span></h2>
+    <div id="cartBox"></div>
+  </main>
+
+  <footer>© Delizia Hub. Made with ❤️</footer>
+
+  <script src="/js/main.js"></script>
+  <script>
+    const box = document.getElementById("cartBox");
+
+    async function renderCart() {
+      const cart = getCart();
+
+      if (cart.length === 0) {
+        box.innerHTML = `
+          <div class="empty">
+            <p style="font-size:3rem">🛒</p>
+            <p>Your cart is empty.</p><br>
+            <a class="btn" href="/menu.html">Browse Menu</a>
+          </div>`;
+        return;
+      }
+
+      // Server se asli price lo
+      const res = await fetch("/api/foods");
+      const foods = await res.json();
+      const foodMap = {};
+      foods.forEach((f) => (foodMap[f._id] = f));
+
+      // Jo food ab available nahi, use cart se hata do
+      const validCart = cart.filter((i) => foodMap[i.id]);
+      if (validCart.length !== cart.length) saveCart(validCart);
+
+      if (validCart.length === 0) return renderCart();
+
+      let total = 0;
+      const rows = validCart
+        .map((item) => {
+          const f = foodMap[item.id];
+          const lineTotal = f.price * item.quantity;
+          total += lineTotal;
+          return `
+            <div class="cart-row">
+              <img src="${escapeHTML(f.image)}" alt="${escapeHTML(f.name)}">
+              <div class="cart-info">
+                <span class="tag ${f.isVeg ? "veg" : "nonveg"}">${f.isVeg ? "Veg" : "Non-Veg"}</span>
+                <h3>${escapeHTML(f.name)}</h3>
+                <p class="muted">${formatPrice(f.price)} each</p>
+              </div>
+              <div class="qty">
+                <button data-dec="${escapeHTML(item.id)}">−</button>
+                <span>${item.quantity}</span>
+                <button data-inc="${escapeHTML(item.id)}">+</button>
+              </div>
+              <div class="line-total">${formatPrice(lineTotal)}</div>
+              <button class="remove" data-remove="${escapeHTML(item.id)}" title="Remove">🗑️</button>
+            </div>`;
+        })
+        .join("");
+
+      box.innerHTML = `
+        ${rows}
+        <div class="cart-summary">
+          <div class="total-line"><span>Total</span><strong>${formatPrice(total)}</strong></div>
+          <p class="muted">Cash on Delivery. Final amount is confirmed by the server.</p>
+          <button class="btn big" id="checkoutBtn">Proceed to Checkout</button>
+          <button class="link-btn" id="clearBtn">Clear cart</button>
+        </div>`;
+    }
+
+    // + - aur remove buttons
+    box.addEventListener("click", async (e) => {
+      const inc = e.target.closest("[data-inc]");
+      const dec = e.target.closest("[data-dec]");
+      const rem = e.target.closest("[data-remove]");
+      let cart = getCart();
+
+      if (inc) {
+        const item = cart.find((i) => i.id === inc.dataset.inc);
+        if (item && item.quantity < MAX_QTY) item.quantity += 1;
+        else showToast("Maximum " + MAX_QTY + " per item");
+      } else if (dec) {
+        const item = cart.find((i) => i.id === dec.dataset.dec);
+        if (item) item.quantity -= 1;
+        cart = cart.filter((i) => i.quantity > 0);
+      } else if (rem) {
+        cart = cart.filter((i) => i.id !== rem.dataset.remove);
+      } else if (e.target.id === "clearBtn") {
+        cart = [];
+      } else if (e.target.id === "checkoutBtn") {
+        const user = await getUser();
+        location.href = user ? "/checkout.html" : "/login.html?next=/checkout.html";
+        return;
+      } else {
+        return;
+      }
+
+      saveCart(cart);
+      renderCart();
+    });
+
+    renderCart();
+  </script>
+</body>
+</html>

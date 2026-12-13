@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Delizia Hub - Order Food Online</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <header class="navbar" id="navbar"></header>
+
+  <section class="hero">
+    <h1>Hungry? Delizia Hub has you covered 🍕</h1>
+    <p>Fresh food, delivered hot to your door.</p>
+    <form class="search-box" id="searchForm">
+      <input type="text" id="searchInput" placeholder="Search for pizza, biryani, burger..." />
+      <button type="submit">Search</button>
+    </form>
+  </section>
+
+  <main class="container">
+    <section class="section">
+      <h2>Browse <span>Categories</span></h2>
+      <div class="categories" id="categories"></div>
+    </section>
+
+    <section class="section">
+      <h2>Popular <span>Dishes</span></h2>
+      <div class="grid" id="popular"></div>
+    </section>
+  </main>
+
+  <footer>© Delizia Hub. Made with ❤️</footer>
+
+  <script src="/js/main.js"></script>
+  <script>
+    // Search: menu page par bhej do
+    document.getElementById("searchForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const q = document.getElementById("searchInput").value.trim();
+      location.href = "/menu.html" + (q ? "?q=" + encodeURIComponent(q) : "");
+    });
+
+    // Categories
+    async function loadCategories() {
+      const res = await fetch("/api/foods/categories");
+      const list = await res.json();
+      document.getElementById("categories").innerHTML = list
+        .map(
+          (c) => `
+        <a class="category" href="/menu.html?category=${encodeURIComponent(c)}">
+          <span class="emoji">${categoryEmoji[c] || "🍽️"}</span>
+          <span class="name">${escapeHTML(c)}</span>
+        </a>`
+        )
+        .join("");
+    }
+
+    // Popular dishes
+    async function loadPopular() {
+      const res = await fetch("/api/foods");
+      const foods = await res.json();
+      const box = document.getElementById("popular");
+      box.innerHTML = foods.length
+        ? foods.slice(0, 6).map(foodCardHTML).join("")
+        : '<p class="empty">No dishes yet.</p>';
+    }
+
+    loadCategories();
+    loadPopular();
+  </script>
+</body>
+</html>
