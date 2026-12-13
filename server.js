@@ -1,6 +1,7 @@
 require("dotenv").config();
 const express = require("express");
 const session = require("express-session");
+const {MongoStore}=require("connect-mongo");
 const path = require("path");
 const connectDB = require("./config/db");
 
@@ -13,8 +14,8 @@ if (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.length < 20) {
 const app = express();
 const isProd = process.env.NODE_ENV === "production";
 
-app.disable("x-powered-by");           // "Express" ka naam chhupao
-if (isProd) app.set("trust proxy", 1); // hosting ke peeche HTTPS ke liye
+app.disable("x-powered-by");           
+if (isProd) app.set("trust proxy", 1); 
 
 // ---------- Security headers ----------
 app.use((req, res, next) => {
@@ -27,7 +28,7 @@ app.use((req, res, next) => {
       "default-src 'self'",
       "script-src 'self' 'unsafe-inline'",
       "style-src 'self' 'unsafe-inline'",
-      "img-src 'self' https: http: data:",  // food ki photos kisi bhi link se
+      "img-src 'self' https: http: data:",  
       "connect-src 'self'",
       "frame-ancestors 'none'",
       "form-action 'self'",
@@ -46,10 +47,11 @@ app.use(
     secret: process.env.SESSION_SECRET,
     resave: false,
     saveUninitialized: false,
+    store:MongoStore.create({mongoUrl:process.env.MONGO_URI}),
     cookie: {
-      httpOnly: true,                 // JS cookie nahi padh sakta
-      sameSite: "lax",                // dusri site se fake request par cookie nahi jaati
-      secure: isProd,                 // live site par sirf HTTPS
+      httpOnly: true,                 
+      sameSite: "lax",                
+      secure: isProd,                 
       maxAge: 1000 * 60 * 60 * 24
     }
   })
