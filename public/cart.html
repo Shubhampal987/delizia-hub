@@ -33,13 +33,13 @@
         return;
       }
 
-      // Server se asli price lo
+      
       const res = await fetch("/api/foods");
       const foods = await res.json();
       const foodMap = {};
       foods.forEach((f) => (foodMap[f._id] = f));
 
-      // Jo food ab available nahi, use cart se hata do
+      
       const validCart = cart.filter((i) => foodMap[i.id]);
       if (validCart.length !== cart.length) saveCart(validCart);
 
@@ -80,7 +80,7 @@
         </div>`;
     }
 
-    // + - aur remove buttons
+    // + - and remove buttons
     box.addEventListener("click", async (e) => {
       const inc = e.target.closest("[data-inc]");
       const dec = e.target.closest("[data-dec]");
