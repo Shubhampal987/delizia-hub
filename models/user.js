@@ -13,7 +13,7 @@ const userSchema = new mongoose.Schema(
     email: {
       type: String,
       required: [true, "Email is required"],
-      unique: true,        // same email se do account nahi ban sakte
+      unique: true,        
       lowercase: true,
       trim: true,
       match: [/^\S+@\S+\.\S+$/, "Invalid email"]
@@ -31,7 +31,7 @@ const userSchema = new mongoose.Schema(
     resetPasswordToken: { type: String, select: false },
     resetPasswordExpires: { type: Date, select: false }
   },
-  { timestamps: true } // createdAt aur updatedAt automatic
+  { timestamps: true } 
 );
 
 
