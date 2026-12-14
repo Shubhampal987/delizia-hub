@@ -1,7 +1,7 @@
 const express = require("express");
 const mongoose = require("mongoose");
 const Order = require("../models/order");
-require("../models/user"); // populate ke liye User model register hona chahiye
+require("../models/user"); 
 const { requireAdmin } = require("../middleware/auth");
 
 const router = express.Router();
