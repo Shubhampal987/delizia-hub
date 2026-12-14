@@ -27,7 +27,7 @@
 
   <script src="/js/main.js"></script>
   <script>
-    // Login ke baad kahan jana hai (sirf apni site ke andar ka rasta allowed)
+    
     function getNext() {
       const next = new URLSearchParams(location.search).get("next");
       return next && next.startsWith("/") && !next.startsWith("//") && !next.includes("\\")
