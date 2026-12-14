@@ -77,7 +77,7 @@ async function renderNavbar() {
 
   const user = await getUser();
   const page = location.pathname;
-    // Login nahi hai to login page par bhejo (login, signup aur admin pages ko chhodkar)
+    
   const openPages = ["/login.html", "/signup.html","/forgot-password.html","/reset-password.html"];
   if (!user && !openPages.includes(page) && !page.startsWith("/admin")) {
     location.href = "/login.html?next=" + encodeURIComponent(page + location.search);
@@ -134,7 +134,7 @@ document.addEventListener("click", (e) => {
   if (btn) addToCart(btn.dataset.add);
 });
 
-// ---------- Category ka emoji ----------
+// ---------- Category of emoji ----------
 const categoryEmoji = {
   "Starters": "🍢", "Main Course": "🍛", "Biryani": "🍚", "Pizza": "🍕",
   "Burgers": "🍔", "Desserts": "🍰", "Drinks": "🥤", "South Indian": "🥞"
