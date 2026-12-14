@@ -55,7 +55,7 @@ function validateFood(body) {
     isVeg,
     isAvailable: isAvailable === undefined ? true : isAvailable
   };
-  // Image khaali ho to model ka default image use hoga
+  // Empty Image 
   if (image) data.image = image.trim();
 
   return { data };
