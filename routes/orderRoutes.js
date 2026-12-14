@@ -7,8 +7,8 @@ const router = express.Router();
 const rateLimit = require("express-rate-limit");
 
 const orderLimiter = rateLimit({
-  windowMs: 60 * 60 * 1000, // 1 ghanta
-  limit: 20,                // max 20 orders
+  windowMs: 60 * 60 * 1000,
+  limit: 20,               
   standardHeaders: true,
   legacyHeaders: false,
   message: { message: "Too many orders. Please try again later." }
@@ -18,7 +18,7 @@ function isText(value) {
   return typeof value === "string";
 }
 
-// Address check + saaf karo
+
 function validateAddress(a) {
   if (!a || typeof a !== "object") return { error: "Address is required" };
 
@@ -73,7 +73,7 @@ router.post("/", requireLogin,orderLimiter, async (req, res) => {
       if (!Number.isInteger(qty) || qty < 1 || qty > 20) {
         return res.status(400).json({ message: "Quantity must be between 1 and 20" });
       }
-      const sum = (wanted.get(it.id) || 0) + qty; // same item do baar ho to jod do
+      const sum = (wanted.get(it.id) || 0) + qty; 
       if (sum > 20) {
         return res.status(400).json({ message: "Maximum 20 per item" });
       }
