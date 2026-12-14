@@ -3,8 +3,8 @@ const mongoose = require("mongoose");
 const orderItemSchema = new mongoose.Schema(
   {
     food: { type: mongoose.Schema.Types.ObjectId, ref: "Food", required: true },
-    name: { type: String, required: true },     // order ke time ka naam
-    price: { type: Number, required: true },    // order ke time ki price
+    name: { type: String, required: true },     
+    price: { type: Number, required: true },    
     quantity: { type: Number, required: true, min: 1, max: 20 }
   },
   { _id: false }
